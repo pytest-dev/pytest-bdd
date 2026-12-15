@@ -51,6 +51,7 @@ class StepReportDict(TypedDict):
     line_number: int
     failed: bool
     duration: float
+    skipped: NotRequired[bool]
 
 
 class ScenarioReportDict(TypedDict):
@@ -205,7 +206,15 @@ def runtest_makereport(item: Item, call: CallInfo, rep: TestReport) -> None:
     except KeyError:
         return
 
-    test_report_context_registry[rep] = ReportContext(scenario=scenario_report.serialize(), name=item.name)
+    scenario = scenario_report.serialize()
+    if (
+        rep.when == "call"
+        and rep.skipped
+        and scenario_report.step_reports
+        and scenario_report.current_step_report.stopped is None
+    ):
+        scenario["steps"][-1]["skipped"] = True
+    test_report_context_registry[rep] = ReportContext(scenario=scenario, name=item.name)
 
 
 def before_scenario(request: FixtureRequest, feature: Feature, scenario: Scenario) -> None:
