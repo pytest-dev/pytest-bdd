@@ -316,6 +316,17 @@ The code will look like:
 Example code also shows possibility to pass argument converters which may be useful if you need to postprocess step
 arguments after the parser.
 
+When two step definitions share a prefix, an unrestricted placeholder in
+``parsers.parse`` can match the longer step as well. For example,
+``parsers.parse("the post request {request}")`` matches both
+``the post request request_1`` and ``the post request forwards to queue``.
+Scenario Outline values are substituted before the resulting step is matched;
+the name of a placeholder in the outline does not constrain the step parser.
+
+If the short step accepts only request IDs, restrict the match:
+``parsers.re(r"the post request (?P<request>request_\d+)")``.
+This matches the short step without matching the forwarding step.
+
 You can implement your own step parser. It's interface is quite simple. The code can look like:
 
 .. code-block:: python
