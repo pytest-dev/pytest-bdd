@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import contextlib
-from collections.abc import Generator, Sequence
+from collections.abc import Callable, Generator, Sequence
 from importlib.metadata import version
 
 from _pytest.fixtures import FixtureDef, FixtureManager, FixtureRequest
@@ -10,7 +10,7 @@ from packaging.version import parse as parse_version
 
 pytest_version = parse_version(version("pytest"))
 
-__all__ = ["get_fixture_names", "getfixturedefs", "inject_fixture", "inject_temporary_fixturedefs"]
+__all__ = ["get_fixture_names", "getfixturedefs", "inject_fixture", "inject_temporary_fixturedefs", "remove_fixturedef"]
 
 if pytest_version.release >= (9, 2):
 
@@ -32,6 +32,19 @@ if pytest_version.release >= (9, 2):
                 ]
             )
         )
+
+    def remove_fixturedef(fixturemanager: FixtureManager, name: str, func: Callable[[], object], node: Node) -> None:
+        """Unregister the fixturedef that was registered for `node` with the function `func`."""
+        node2fixturedefs = fixturemanager._arg2node2fixturedefs.get(name)  # type: ignore
+        if node2fixturedefs is None:
+            return
+        remaining = [fixturedef for fixturedef in node2fixturedefs.get(node, []) if fixturedef.func is not func]
+        if remaining:
+            node2fixturedefs[node] = remaining
+        else:
+            node2fixturedefs.pop(node, None)
+        if not node2fixturedefs:
+            del fixturemanager._arg2node2fixturedefs[name]  # type: ignore
 
     @contextlib.contextmanager
     def inject_temporary_fixturedefs(
@@ -69,6 +82,20 @@ else:
         # pytest<9.2 keeps the registry as `name -> [fixturedefs]`.
         return list(fixturemanager._arg2fixturedefs)  # type: ignore
 
+    def remove_fixturedef(fixturemanager: FixtureManager, name: str, func: Callable[[], object], node: Node) -> None:
+        """Unregister the fixturedef that was registered with the function `func`.
+
+        `node` is unused here, since the registry of these pytest versions isn't keyed by node.
+        """
+        fixturedefs = fixturemanager._arg2fixturedefs.get(name)  # type: ignore
+        if fixturedefs is None:
+            return
+        remaining = [fixturedef for fixturedef in fixturedefs if fixturedef.func is not func]
+        if remaining:
+            fixturemanager._arg2fixturedefs[name] = remaining  # type: ignore
+        else:
+            del fixturemanager._arg2fixturedefs[name]  # type: ignore
+
     @contextlib.contextmanager
     def inject_temporary_fixturedefs(
         fixturemanager: FixtureManager, name: str, fixturedefs: list[FixtureDef[object]], node: Node
@@ -102,18 +129,19 @@ if pytest_version.release >= (8, 1):
         :param arg: argument name
         :param value: argument value
         """
+
+        def func() -> object:
+            return value
+
         if pytest_version.release >= (9, 1):
-            request._fixturemanager._register_fixture(
-                name=arg,
-                func=lambda: value,
-                node=request.node,
-            )
+            request._fixturemanager._register_fixture(name=arg, func=func, node=request.node)
         else:
-            request._fixturemanager._register_fixture(
-                name=arg,
-                func=lambda: value,
-                nodeid=request.node.nodeid,
-            )
+            request._fixturemanager._register_fixture(name=arg, func=func, nodeid=request.node.nodeid)
+        # The fixture manager lives for the whole session. Unregister the fixturedef when the test is torn down,
+        # otherwise every test that uses a `target_fixture` keeps its value alive until the end of the run.
+        fixturemanager = request._fixturemanager
+        node = request.node
+        request.addfinalizer(lambda: remove_fixturedef(fixturemanager, arg, func, node))
         # Note the fixture we just registered will have a lower priority
         # if there was already one registered, so we need to force its value
         # to the one we want to inject.

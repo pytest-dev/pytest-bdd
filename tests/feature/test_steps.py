@@ -739,3 +739,117 @@ def test_keywords_used_outside_steps(pytester):
     )
     result = pytester.runpytest()
     result.assert_outcomes(passed=1, failed=0)
+
+
+def test_target_fixture_values_are_released_after_the_scenario(pytester):
+    """The values injected by `target_fixture` must not outlive their scenario."""
+    pytester.makefile(
+        ".feature",
+        release=textwrap.dedent(
+            """\
+            Feature: Release of target fixtures
+                Scenario Outline: A step returns a value
+                    Given a value <n>
+                    Then the value is set
+
+                    Examples:
+                        | n |
+                        | 1 |
+                        | 2 |
+                        | 3 |
+            """
+        ),
+    )
+    pytester.makepyfile(
+        textwrap.dedent(
+            """\
+            import gc
+            import weakref
+
+            from pytest_bdd import given, parsers, scenarios, then
+            from pytest_bdd.compat import get_fixture_names
+
+            scenarios("release.feature")
+
+            ALIVE = []
+
+
+            class Value:
+                pass
+
+
+            @given(parsers.parse("a value {n:d}"), target_fixture="value")
+            def _(n):
+                value = Value()
+                ALIVE.append(weakref.ref(value))
+                return value
+
+
+            @then("the value is set")
+            def _(value):
+                assert isinstance(value, Value)
+
+
+            def test_zz_values_of_finished_scenarios_are_freed(request):
+                gc.collect()
+                assert len(ALIVE) == 3
+                assert [ref() for ref in ALIVE] == [None, None, None]
+                assert "value" not in get_fixture_names(request._fixturemanager)
+            """
+        )
+    )
+    # A separate process: the in-process run keeps the finished items of the inner session alive.
+    result = pytester.runpytest_subprocess()
+    result.assert_outcomes(passed=4, failed=0)
+
+
+def test_target_fixture_unregistration_keeps_other_fixtures(pytester):
+    """Releasing an injected value must leave the fixture it overrides, and later scenarios, untouched."""
+    pytester.makefile(
+        ".feature",
+        override=textwrap.dedent(
+            """\
+            Feature: Target fixture overrides
+                Scenario: The step overrides the fixture twice
+                    Given the fixture has its default value
+                    When a step sets the fixture to "first"
+                    And a step sets the fixture to "second"
+                    Then the fixture is "second"
+
+                Scenario: The next scenario sees the default again
+                    Then the fixture is "default"
+            """
+        ),
+    )
+    pytester.makepyfile(
+        textwrap.dedent(
+            """\
+            import pytest
+            from pytest_bdd import given, parsers, scenarios, then, when
+
+            scenarios("override.feature")
+
+
+            @pytest.fixture
+            def thing():
+                return "default"
+
+
+            @given("the fixture has its default value")
+            def _(thing):
+                assert thing == "default"
+
+
+            @when(parsers.parse('a step sets the fixture to "{value}"'), target_fixture="thing")
+            def _(value):
+                return value
+
+
+            @then(parsers.parse('the fixture is "{value}"'))
+            def _(thing, value):
+                assert thing == value
+            """
+        )
+    )
+    result = pytester.runpytest()
+    result.assert_outcomes(passed=2, failed=0)

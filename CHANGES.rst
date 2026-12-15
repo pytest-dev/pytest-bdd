@@ -48,6 +48,7 @@ Removed
 
 Fixed
 +++++
+* Fixed the values injected by ``target_fixture`` being kept alive until the end of the test session: their fixture definitions are now unregistered when the scenario ends (`#863 <https://github.com/pytest-dev/pytest-bdd/issues/863>`_).
 
 Security
 ++++++++
