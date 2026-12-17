@@ -913,34 +913,51 @@ The things you can do (and that is also a recommended way):
           │
           └──login.feature
 
-This looks fine, but how do you run tests only for a certain feature?
-As pytest-bdd uses pytest, and bdd scenarios are actually normal tests. But test files
-are separate from the feature files, the mapping is up to developers, so the test files structure can look
-completely different:
+Pytest collects Python tests, not the ``.feature`` files themselves. You can
+bind scenarios from different feature files in the same test module.
+For the layout above, set the feature directory in ``pytest.ini``:
 
-::
+.. code-block:: ini
 
-    tests
-    │
-    └──functional
-       │
-       └──test_auth.py
-          │
-          └ """Authentication tests."""
-            from pytest_bdd import scenario
+    [pytest]
+    bdd_features_base_dir = features
 
-            @scenario('frontend/auth/login.feature')
-            def test_logging_in_frontend():
-                pass
+If both files contain a scenario named ``Successful login``, bind them in
+``tests/functional/test_auth.py``:
 
-            @scenario('backend/auth/login.feature')
-            def test_logging_in_backend():
-                pass
+.. code-block:: python
+
+    from pytest_bdd import scenario
 
 
-For picking up tests to run we can use the
-`tests selection <https://pytest.org/en/7.1.x/how-to/usage.html#specifying-which-tests-to-run>`_ technique. The problem is that
-you have to know how your tests are organized, knowing only the feature files organization is not enough.
+    @scenario("frontend/auth/login.feature", "Successful login")
+    def test_logging_in_frontend():
+        pass
+
+
+    @scenario("backend/auth/login.feature", "Successful login")
+    def test_logging_in_backend():
+        pass
+
+
+When pytest imports the module, each ``@scenario`` decorator looks up the
+named scenario in its feature file. From the project root, list the collected
+tests without running any steps:
+
+.. code-block:: console
+
+    $ pytest --collect-only -q tests/functional/test_auth.py
+
+Run the whole module or select a single scenario by its Python test name:
+
+.. code-block:: console
+
+    $ pytest tests/functional/test_auth.py
+    $ pytest tests/functional/test_auth.py::test_logging_in_backend
+
+For each selected scenario, pytest-bdd runs the steps in order, resolving
+the matching step definition and its fixtures for each step.
+
 Cucumber uses `tags <https://cucumber.io/docs/cucumber/api/#tags>`_ as a way of categorizing your features
 and scenarios, which pytest-bdd supports. For example, we could have:
 
