@@ -220,6 +220,7 @@ def test_example_params(pytester):
 
                 Scenario Outline: Outlined scenario
                     Given I have a templated <foo>
+                    And the price is < <max.price> for <maxXprice>
                     When I have a templated datatable
                         | <data>  |
                         | example |
@@ -230,8 +231,8 @@ def test_example_params(pytester):
                     Then pass
 
                 Examples:
-                    | background | foo | data  | doc    |
-                    | parameter  | bar | table | string |
+                    | background | foo | data  | doc    | max.price |
+                    | parameter  | bar | table | string | 10        |
         ''',
     )
     pytester.makepyfile(
@@ -250,6 +251,11 @@ def test_example_params(pytester):
         @given(parsers.parse("I have a templated {foo}"))
         def _(foo):
             return "foo"
+
+
+        @given("the price is < 10 for <maxXprice>")
+        def _():
+            pass
 
 
         @given("my background has:")
