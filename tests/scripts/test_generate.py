@@ -80,6 +80,18 @@ def test_generate(pytester, monkeypatch, capsys):
     )
 
 
+def test_generated_feature_path(pytester):
+    """A generated test should load the feature even if its path needs quoting."""
+    feature = pytester.mkdir("features") / "user's.feature"
+    feature.write_text("Feature:\n  Scenario: Sign in\n", encoding="utf-8")
+
+    result = pytester.run("pytest-bdd", "generate", str(feature))
+    assert result.ret == 0
+    pytester.makepyfile(str(result.stdout))
+
+    pytester.runpytest().assert_outcomes(passed=1)
+
+
 def test_generate_with_quotes(pytester):
     """Test that code generation escapes quote characters properly."""
     pytester.makefile(
