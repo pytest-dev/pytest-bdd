@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 import os.path
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from _pytest._io import TerminalWriter
@@ -72,6 +73,7 @@ def generate_code(features: list[Feature], scenarios: list[ScenarioTemplate], st
         features=features,
         scenarios=scenarios,
         steps=grouped_steps,
+        feature_path=lambda feature: Path(feature.rel_filename).as_posix(),
         make_python_name=make_python_name,
         make_python_docstring=make_python_docstring,
         make_string_literal=make_string_literal,
