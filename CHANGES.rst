@@ -48,6 +48,7 @@ Removed
 
 Fixed
 +++++
+* Scenario outlines now substitute example parameters after a literal less-than sign, as in ``price < <limit>``.
 
 Security
 ++++++++

@@ -18,8 +18,6 @@ from .gherkin_parser import Step as GherkinStep
 from .gherkin_parser import Tag as GherkinTag
 from .types import STEP_TYPE_BY_PARSER_KEYWORD
 
-PARAM_RE = re.compile(r"<(.+?)>")
-
 
 def render_string(input_string: str, render_context: Mapping[str, object]) -> str:
     """
@@ -34,12 +32,12 @@ def render_string(input_string: str, render_context: Mapping[str, object]) -> st
         str: The rendered string with parameters replaced only if they exist in the context.
     """
 
-    def replacer(m: re.Match) -> str:
-        varname = m.group(1)
-        # If the context contains the variable, replace it. Otherwise, leave it unchanged.
-        return str(render_context.get(varname, f"<{varname}>"))
+    if not render_context or "<" not in input_string:
+        return input_string
 
-    return PARAM_RE.sub(replacer, input_string)
+    # Match only example names so a literal "<" cannot consume the next placeholder.
+    names = "|".join(re.escape(name) for name in render_context)
+    return re.sub(rf"<({names})>", lambda m: str(render_context[m.group(1)]), input_string)
 
 
 def get_tag_names(tag_data: list[GherkinTag]) -> set[str]:
