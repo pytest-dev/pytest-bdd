@@ -247,6 +247,7 @@ def _execute_step_function(
         return_value = call_fixture_func(fixturefunc=context.step_func, request=request, kwargs=kwargs)
 
     except (Exception, Failed) as exception:
+        step.failed = True
         request.config.hook.pytest_bdd_step_error(exception=exception, **kw)
         raise
 

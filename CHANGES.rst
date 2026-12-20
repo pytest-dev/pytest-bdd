@@ -48,6 +48,7 @@ Removed
 
 Fixed
 +++++
+* Set ``step.failed`` before the ``pytest_bdd_step_error`` and ``pytest_bdd_after_scenario`` hooks run (`#585 <https://github.com/pytest-dev/pytest-bdd/issues/585>`_).
 
 Security
 ++++++++
