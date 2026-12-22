@@ -49,6 +49,7 @@ Removed
 
 Fixed
 +++++
+* Generated tests can now load feature files with apostrophes in their paths and files in Windows subdirectories.
 
 Security
 ++++++++

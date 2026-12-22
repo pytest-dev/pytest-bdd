@@ -1,5 +1,9 @@
 % if features:
-"""${ features[0].name or features[0].rel_filename } feature tests."""
+% if features[0].name:
+"""${ features[0].name } feature tests."""
+% else:
+${repr(feature_path(features[0]) + " feature tests.")}
+% endif
 
 from pytest_bdd import (
     given,
@@ -11,7 +15,7 @@ from pytest_bdd import (
 
 % endif
 % for scenario in sorted(scenarios, key=lambda scenario: scenario.name):
-@scenario('${scenario.feature.rel_filename}', ${ make_string_literal(scenario.name)})
+@scenario(${repr(feature_path(scenario.feature))}, ${ make_string_literal(scenario.name)})
 def test_${ make_python_name(scenario.name)}():
     ${make_python_docstring(scenario.name)}
 
