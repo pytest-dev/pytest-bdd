@@ -35,6 +35,21 @@ Install pytest-bdd
     pip install pytest-bdd
 
 
+Run your first scenarios
+------------------------
+
+Copy ``book.py``, ``book.feature`` and ``test_book.py`` from the
+`book example <https://github.com/pytest-dev/pytest-bdd/tree/master/tests/example>`_
+into an empty directory. From that directory, run::
+
+    python -m pytest -q
+
+Both scenarios should pass. The ``Background`` gives each scenario a fresh book.
+In ``test_book.py``, ``scenarios("book.feature")`` collects both scenarios and
+the ``given`` step uses ``target_fixture="book"`` to share the book with the
+other steps in that scenario.
+
+
 Example
 -------
 
