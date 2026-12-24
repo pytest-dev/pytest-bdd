@@ -360,6 +360,7 @@ Feature: StepHandler hooks
     Scenario: When step has hook on failure
         Given I have a bar
         When it fails
+        Then never reached
 
     Scenario: When step's dependency a has failure
         Given I have a bar
@@ -427,6 +428,7 @@ Feature: StepHandler hooks
 
     calls = reprec.getcalls("pytest_bdd_after_scenario")
     assert calls[0].request
+    assert [step.failed for step in calls[0].scenario.steps] == [False, True, False]
 
     calls = reprec.getcalls("pytest_bdd_before_step")
     assert calls[0].request
@@ -439,6 +441,7 @@ Feature: StepHandler hooks
 
     calls = reprec.getcalls("pytest_bdd_step_error")
     assert calls[0].request
+    assert calls[0].step.failed
 
     reprec = pytester.inline_run("-k test_when_not_found")
     reprec.assertoutcome(failed=1)
@@ -460,6 +463,7 @@ Feature: StepHandler hooks
 
     calls = reprec.getcalls("pytest_bdd_step_error")
     assert calls[0].request
+    assert calls[0].step.failed
 
 
 def test_step_trace(pytester):
