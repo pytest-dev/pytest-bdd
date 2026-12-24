@@ -26,6 +26,7 @@ Changelog
 
   Fixed
   +++++
+  * Report runtime-skipped steps as skipped in Cucumber JSON while preserving previously passed steps.
 
   Security
   ++++++++

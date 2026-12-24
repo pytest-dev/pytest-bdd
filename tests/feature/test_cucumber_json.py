@@ -325,3 +325,80 @@ def test_pytest_fail_in_fixture(pytester):
     assert steps[0]["result"]["status"] == "passed"
     assert steps[1]["result"]["status"] == "failed"
     assert "fixture failure" in steps[1]["result"]["error_message"]
+
+
+def test_pytest_skip_in_step(pytester):
+    """Report the skipped step without changing the status of completed steps."""
+    pytester.makefile(
+        ".feature",
+        test=textwrap.dedent(
+            """
+    Feature: Skipping during a scenario
+        Scenario: Skip in first step
+            Given a skipping step
+            And a passing step
+
+        Scenario: Skip after passing step
+            Given a passing step
+            And a skipping step
+
+        Scenario: Skip in a step fixture
+            Given a passing step
+            And a step with a skipping fixture
+
+        Scenario: Skip after all steps
+            Given a passing step
+    """
+        ),
+    )
+    pytester.makepyfile(
+        textwrap.dedent(
+            """
+        import pytest
+        from pytest_bdd import given, scenario
+
+        @pytest.fixture
+        def skipping_fixture():
+            pytest.skip('fixture skipped')
+
+        @given('a passing step')
+        def passing_step():
+            pass
+
+        @given('a skipping step')
+        def skipping_step():
+            pytest.skip('step skipped')
+
+        @given('a step with a skipping fixture')
+        def skipping_fixture_step(skipping_fixture):
+            pass
+
+        @scenario('test.feature', 'Skip in first step')
+        def test_skip_first():
+            pass
+
+        @scenario('test.feature', 'Skip after passing step')
+        def test_skip_after_pass():
+            pass
+
+        @scenario('test.feature', 'Skip in a step fixture')
+        def test_skip_in_fixture():
+            pass
+
+        @scenario('test.feature', 'Skip after all steps')
+        def test_skip_after_steps():
+            pytest.skip('scenario body skipped')
+    """
+        )
+    )
+    result, jsonobject = runandparse(pytester)
+    result.assert_outcomes(skipped=4)
+
+    scenarios = {scenario["name"]: scenario for scenario in jsonobject[0]["elements"]}
+    statuses = {name: [step["result"]["status"] for step in scenario["steps"]] for name, scenario in scenarios.items()}
+    assert statuses == {
+        "Skip in first step": ["skipped"],
+        "Skip after passing step": ["passed", "skipped"],
+        "Skip in a step fixture": ["passed", "skipped"],
+        "Skip after all steps": ["passed"],
+    }

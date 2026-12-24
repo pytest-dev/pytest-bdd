@@ -115,7 +115,9 @@ class LogBDDCucumberJSON:
         """
         status: Literal["passed", "failed", "skipped"]
         res_message = None
-        if report.outcome == "passed" or not step["failed"]:  # ignore setup/teardown
+        if step.get("skipped", False):
+            status = "skipped"
+        elif report.outcome == "passed" or not step["failed"]:  # ignore setup/teardown
             status = "passed"
         elif report.outcome == "failed":
             status = "failed"
