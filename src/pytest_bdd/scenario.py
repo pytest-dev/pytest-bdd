@@ -337,11 +337,21 @@ def collect_example_parametrizations(
     templated_scenario: ScenarioTemplate,
 ) -> list[ParameterSet] | None:
     parametrizations = []
+    config = CONFIG_STACK[-1] if CONFIG_STACK else None
 
     for examples in templated_scenario.examples:
         tags: set = examples.tags or set()
 
-        example_marks = [getattr(pytest.mark, tag) for tag in tags]
+        if config is not None:
+
+            def _tag_target() -> None:
+                pass
+
+            for tag in tags:
+                config.hook.pytest_bdd_apply_tag(tag=tag, function=_tag_target)
+            example_marks = getattr(_tag_target, "pytestmark", [])
+        else:
+            example_marks = [getattr(pytest.mark, tag) for tag in tags]
 
         for context in examples.as_contexts():
             param_id = "-".join(context.values())

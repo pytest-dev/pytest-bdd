@@ -166,6 +166,54 @@ def test_apply_tag_hook(pytester):
     result.stdout.fnmatch_lines(["*= 1 skipped, 1 xpassed*=*"])
 
 
+def test_apply_tag_hook_on_examples(pytester):
+    pytester.makeconftest(
+        """
+        import pytest
+
+        @pytest.hookimpl(tryfirst=True)
+        def pytest_bdd_apply_tag(tag, function):
+            if tag == 'custom_skip':
+                marker = pytest.mark.skipif(True, reason="Skipped via hook on example")
+                marker(function)
+                return True
+            return None
+    """
+    )
+    pytester.makefile(
+        ".feature",
+        test="""
+    Feature: Example tag hook
+
+        Scenario Outline: Outline with example tags
+            Given I have <val>
+
+            Examples:
+                | val |
+                | 1   |
+
+            @custom_skip
+            Examples:
+                | val |
+                | 2   |
+    """,
+    )
+    pytester.makepyfile(
+        """
+        from pytest_bdd import given, scenarios, parsers
+
+        @given(parsers.parse('I have {val}'))
+        def _(val):
+            return val
+
+        scenarios('test.feature')
+    """
+    )
+    result = pytester.runpytest("-rsx")
+    result.stdout.fnmatch_lines(["SKIP*: Skipped via hook on example"])
+    result.stdout.fnmatch_lines(["*= 1 passed, 1 skipped*=*"])
+
+
 def test_at_in_scenario(pytester):
     pytester.makefile(
         ".feature",
