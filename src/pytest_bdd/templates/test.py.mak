@@ -1,5 +1,5 @@
 % if features:
-"""${ features[0].name or features[0].rel_filename } feature tests."""
+${make_python_docstring(f"{features[0].name or features[0].rel_filename} feature tests")}
 
 from pytest_bdd import (
     given,

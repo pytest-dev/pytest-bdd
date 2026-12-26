@@ -419,7 +419,8 @@ def make_python_name(string: str) -> str:
 
 def make_python_docstring(string: str) -> str:
     """Make a python docstring literal out of a given string."""
-    return '"""{}."""'.format(string.replace('"""', '\\"\\"\\"'))
+    escaped = string.replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
+    return f'"""{escaped}."""'
 
 
 def make_string_literal(string: str) -> str:
