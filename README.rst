@@ -107,7 +107,10 @@ Scenario decorator
 ------------------
 
 Functions decorated with the `scenario` decorator behave like a normal test function,
-and they will be executed after all scenario steps.
+and they will be executed after all scenario steps. If any step raises an exception or
+fails an assertion, step execution stops immediately (the `pytest_bdd_step_error` and
+`pytest_bdd_after_scenario` hooks still run) and the decorated test function is not
+executed.
 
 
 .. code-block:: python
