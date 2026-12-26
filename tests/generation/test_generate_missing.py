@@ -145,3 +145,42 @@ def test_generate_missing_with_step_parsers(pytester):
     assert "I use parsers.parse" not in output
     assert "I use parsers.re" not in output
     assert "I use parsers.cfparse" not in output
+
+
+def test_generate_missing_escapes_feature_name_docstring(pytester):
+    """Feature names containing triple quotes or backslashes cannot break out of the module docstring."""
+    import ast
+
+    marker = pytester.path / "pwned.txt"
+    payload = f'Safe"""; import pathlib; pathlib.Path({str(marker)!r}).write_text("x"); """\\u'
+    pytester.makefile(
+        ".feature",
+        injection=textwrap.dedent(
+            f"""\
+            Feature: {payload}
+
+                Scenario: Sample scenario
+                    Given a step
+            """
+        ),
+    )
+
+    result = pytester.runpytest("--generate-missing", "--feature", "injection.feature")
+    result.assert_outcomes(passed=0, failed=0, errors=0)
+    assert result.ret == 0
+
+    output = result.stdout.str()
+    generated = output.split("Please place the code above to the test file(s):\n\n", 1)[1]
+    generated = generated.split("\n\n====", 1)[0]
+    module = ast.parse(generated)
+    assert isinstance(module.body[0], ast.Expr)
+    assert isinstance(module.body[0].value, ast.Constant)
+    assert isinstance(module.body[0].value.value, str)
+    assert module.body[0].value.value == f"{payload} feature tests."
+    assert not marker.exists()
+
+    # Collecting the generated module must not execute code from the feature name.
+    pytester.makepyfile(test_generated=generated)
+    collected = pytester.runpytest("--collect-only", "test_generated.py")
+    assert collected.ret == 0
+    assert not marker.exists()
