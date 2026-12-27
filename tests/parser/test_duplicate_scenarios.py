@@ -24,6 +24,9 @@ def test_duplicate_scenario_warns_once_and_keeps_last(tmp_path, scenarios, first
     message = rf"Duplicate scenario 'Repeat'.*duplicate\.feature on line {second} replaces the scenario on line {first}"
     with pytest.warns(UserWarning, match=message) as caught:
         feature = get_feature(str(tmp_path), path.name)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
         assert get_feature(str(tmp_path), path.name) is feature
 
     assert len(caught) == 1
