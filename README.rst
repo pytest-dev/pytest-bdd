@@ -442,6 +442,11 @@ Instead, you want to bind all the scenarios found in the ``features`` folder(s) 
     scenarios('features')
 
 That's all you need to do to bind all scenarios found in the ``features`` folder!
+
+Use a unique name for each scenario and scenario outline in a feature file, even across rules.
+If two names match, pytest-bdd warns at the later definition and keeps only that scenario.
+You can reuse names in separate feature files.
+
 Note that you can pass multiple paths, and those paths can be either feature files or feature folders.
 
 

@@ -4,6 +4,7 @@ import copy
 import os.path
 import re
 import textwrap
+import warnings
 from collections import OrderedDict
 from collections.abc import Generator, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -513,8 +514,9 @@ class FeatureParser:
             background=background,
         )
 
-        for scenario in self._extract_rule_scenarios(rule_data, feature, rule):
-            feature.scenarios[scenario.name] = scenario
+        for child in rule_data.children:
+            if child.scenario:
+                self._parse_and_add_scenario(child.scenario, feature, rule)
 
     def _extract_rule_background(self, rule_data: GherkinRule) -> Background | None:
         """Extract the first background from rule children if it exists."""
@@ -523,17 +525,18 @@ class FeatureParser:
                 return self.parse_background(child.background)
         return None
 
-    def _extract_rule_scenarios(
-        self, rule_data: GherkinRule, feature: Feature, rule: Rule
-    ) -> Generator[ScenarioTemplate]:
-        """Yield each parsed scenario under a rule."""
-        for child in rule_data.children:
-            if child.scenario:
-                yield self.parse_scenario(child.scenario, feature, rule)
-
     def _parse_and_add_scenario(
         self, scenario_data: GherkinScenario, feature: Feature, rule: Rule | None = None
     ) -> None:
         """Parse an individual scenario and add it to the feature's scenarios."""
         scenario = self.parse_scenario(scenario_data, feature, rule)
+        previous = feature.scenarios.get(scenario.name)
+        if previous is not None:
+            warnings.warn_explicit(
+                f"Duplicate scenario {scenario.name!r} in {feature.rel_filename} on line {scenario.line_number} "
+                f"replaces the scenario on line {previous.line_number}.",
+                category=UserWarning,
+                filename=feature.filename,
+                lineno=scenario.line_number,
+            )
         feature.scenarios[scenario.name] = scenario
