@@ -1459,41 +1459,41 @@ It will print the generated code to the standard output so you can easily redire
 Advanced code generation
 ------------------------
 
-For more experienced users, there's a smart code generation/suggestion feature. It will only generate the
-test code which is not yet there, checking existing tests and step definitions the same way it's done during the
-test execution. The code suggestion tool is called via passing additional pytest arguments:
+Use ``pytest-bdd generate`` to start a new test module. To find gaps in existing tests,
+run ``pytest --generate-missing`` with at least one ``--feature`` argument from the project
+root. It collects tests without running them and prints suggested code for unbound
+scenarios and undefined steps.
 
-::
+.. code-block:: console
 
-    pytest --generate-missing --feature features tests/functional
+    $ pytest --generate-missing --feature features tests/functional
 
-The output will be like:
+* ``--feature features`` tells pytest-bdd to read the ``.feature`` files in ``features/``
+  and its subdirectories. You can also give a single file or repeat ``--feature`` for
+  multiple paths. Pytest-bdd reports syntax errors in the selected feature files.
+* ``tests/functional`` tells pytest where to collect existing tests. The command writes
+  suggestions to standard output and leaves your files unchanged.
 
-::
+For example, if ``tests/test_publish.py`` binds the scenario ``Publishing an article``,
+the command above will still report it as unbound because that file is outside
+``tests/functional/``. To include all tests under ``tests/`` and check just one feature
+file, run the following command.
 
-    ============================= test session starts ==============================
-    platform linux2 -- Python 2.7.6 -- py-1.4.24 -- pytest-2.6.2
-    plugins: xdist, pep8, cov, cache, bdd, bdd, bdd
-    collected 2 items
+.. code-block:: console
 
-    Scenario is not bound to any test: "Code is generated for scenarios which are not bound to any tests" in feature "Missing code generation" in /tmp/pytest-552/testdir/test_generate_missing0/tests/generation.feature
-    --------------------------------------------------------------------------------
+    $ pytest --generate-missing --feature features/publish.feature tests
 
-    Step is not defined: "I have a custom bar" in scenario: "Code is generated for scenario steps which are not yet defined(implemented)" in feature "Missing code generation" in /tmp/pytest-552/testdir/test_generate_missing0/tests/generation.feature
-    --------------------------------------------------------------------------------
-    Please place the code above to the test file(s):
+If ``Publishing an article`` contains ``Then the article is visible`` and has no matching
+step definition, pytest-bdd suggests this code.
 
-    @scenario('tests/generation.feature', 'Code is generated for scenarios which are not bound to any tests')
-    def test_Code_is_generated_for_scenarios_which_are_not_bound_to_any_tests():
-        """Code is generated for scenarios which are not bound to any tests."""
+.. code-block:: python
 
+    @then('the article is visible')
+    def _():
+        """the article is visible."""
+        raise NotImplementedError
 
-    @given("I have a custom bar")
-    def I_have_a_custom_bar():
-        """I have a custom bar."""
-
-As as side effect, the tool will validate the files for format errors, also some of the logic bugs, for example the
-ordering of the types of the steps.
+Copy the suggestions you need into your test modules and implement the missing steps.
 
 
 .. _Migration from 5.x.x:
