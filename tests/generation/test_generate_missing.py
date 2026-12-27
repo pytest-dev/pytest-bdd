@@ -145,3 +145,37 @@ def test_generate_missing_with_step_parsers(pytester):
     assert "I use parsers.parse" not in output
     assert "I use parsers.re" not in output
     assert "I use parsers.cfparse" not in output
+
+
+def test_generate_missing_with_collection_path(pytester):
+    """Only bindings in the selected test directory count towards the feature."""
+    pytester.mkdir("features").joinpath("publish.feature").write_text(
+        """
+        Feature: Blog
+            Scenario: Publishing an article
+                Then the article is visible
+        """,
+        encoding="utf-8",
+    )
+    tests = pytester.mkdir("tests")
+    (tests / "functional").mkdir()
+    (tests / "test_publish.py").write_text(
+        textwrap.dedent(
+            """
+            from pytest_bdd import scenario
+
+            @scenario("../features/publish.feature", "Publishing an article")
+            def test_publish():
+                pass
+            """
+        ),
+        encoding="utf-8",
+    )
+
+    result = pytester.runpytest("--generate-missing", "--feature", "features", "tests/functional")
+    result.stdout.fnmatch_lines(['Scenario "Publishing an article" is not bound to any test *'])
+
+    result = pytester.runpytest("--generate-missing", "--feature", "features/publish.feature", "tests")
+    result.assert_outcomes(passed=0, failed=0, errors=0)
+    result.stdout.fnmatch_lines(['Step Then "the article is visible" is not defined *'])
+    assert "is not bound to any test" not in result.stdout.str()
