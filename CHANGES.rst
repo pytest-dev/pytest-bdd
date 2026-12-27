@@ -36,6 +36,7 @@ Unreleased
 
 Added
 +++++
+* Warn when a duplicate scenario name replaces an earlier scenario in the same feature file (#191).
 
 Changed
 +++++++
