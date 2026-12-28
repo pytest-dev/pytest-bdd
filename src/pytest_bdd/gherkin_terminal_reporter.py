@@ -27,7 +27,7 @@ def add_options(parser: Parser) -> None:
 def configure(config: Config) -> None:
     if config.option.gherkin_terminal_reporter:
         # Get the standard terminal reporter plugin and replace it with our
-        current_reporter = config.pluginmanager.getplugin("terminalreporter")
+        current_reporter = config.pluginmanager.get_plugin("terminalreporter")
         if current_reporter.__class__ != TerminalReporter:
             raise pytest.UsageError(
                 "gherkin-terminal-reporter is not compatible with any other terminal reporter."
@@ -39,7 +39,7 @@ def configure(config: Config) -> None:
         gherkin_reporter = GherkinTerminalReporter(config)
         config.pluginmanager.unregister(current_reporter)
         config.pluginmanager.register(gherkin_reporter, "terminalreporter")
-        if config.pluginmanager.getplugin("dsession"):
+        if config.pluginmanager.get_plugin("dsession"):
             raise pytest.UsageError("gherkin-terminal-reporter is not compatible with 'xdist' plugin.")
 
 

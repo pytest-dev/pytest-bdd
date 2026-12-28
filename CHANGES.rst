@@ -39,6 +39,7 @@ Added
 
 Changed
 +++++++
+* Use ``get_plugin`` instead of pytest's ``getplugin`` alias, which pytest 10 deprecates.
 
 Deprecated
 ++++++++++
