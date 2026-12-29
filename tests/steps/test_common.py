@@ -361,3 +361,28 @@ def test_step_catches_all(pytester):
 
     objects = collect_dumped_objects(result)
     assert objects == ["foo", ("foo parametrized", 1), "foo", ("foo parametrized", 2), "foo", ("foo parametrized", 3)]
+
+
+def test_step_with_test_prefix_is_only_run_in_scenario(pytester):
+    pytester.makefile(
+        ".feature",
+        example="""
+        Feature: Step collection
+            Scenario: A step named like a test
+                Given the number 42
+        """,
+    )
+    pytester.makepyfile(
+        """
+        from pytest_bdd import given, parsers, scenarios
+
+        scenarios("example.feature")
+
+        @given(parsers.parse("the number {number:d}"))
+        def test_number(number):
+            assert number == 42
+        """
+    )
+
+    result = pytester.runpytest()
+    result.assert_outcomes(passed=1)

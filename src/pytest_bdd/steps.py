@@ -38,6 +38,7 @@ def _(article):
 from __future__ import annotations
 
 import enum
+import inspect
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from itertools import count
@@ -180,6 +181,9 @@ def step(
             f"{StepNamePrefix.step_def.value}_{type_ or '*'}_{parser.name}", seen=caller_locals.keys()
         )
         caller_locals[fixture_step_name] = pytest.fixture(name=fixture_step_name)(step_function_marker)
+        # Step arguments come from the scenario, not standalone pytest fixtures.
+        if inspect.isfunction(func):
+            func.__dict__.setdefault("__test__", False)
         return func
 
     return decorator

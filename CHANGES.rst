@@ -49,6 +49,7 @@ Removed
 
 Fixed
 +++++
+* Prevent pytest from collecting step functions named ``test_*`` as standalone tests (#303).
 
 Security
 ++++++++
