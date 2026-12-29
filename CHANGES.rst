@@ -49,6 +49,7 @@ Removed
 
 Fixed
 +++++
+* ``pytest-bdd generate`` now writes UTF-8 when its output is redirected to a file, and ``pytest-bdd migrate`` respects the encoding and the line endings of the files it changes. On Windows, both could fail or produce invalid files if there were non-ASCII characters.
 
 Security
 ++++++++
