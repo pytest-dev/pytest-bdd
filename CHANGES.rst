@@ -49,6 +49,7 @@ Removed
 
 Fixed
 +++++
+* Inject fixtures into required keyword-only parameters of steps and scenario functions.
 
 Security
 ++++++++

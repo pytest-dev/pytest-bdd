@@ -38,6 +38,39 @@ def test_scenario_not_found(pytester, pytest_params):
     result.stdout.fnmatch_lines('*Scenario "NOT FOUND" in feature "Scenario is not found" in*')
 
 
+def test_keyword_only_fixtures(pytester):
+    """Steps and scenario functions can request required fixtures by keyword."""
+    pytester.makefile(
+        ".feature",
+        keywords="""
+        Feature: Keyword-only fixtures
+            Scenario: Share a list
+                Given an item in the list
+        """,
+    )
+    pytester.makepyfile(
+        """
+        import pytest
+        from pytest_bdd import given, scenario
+
+        @pytest.fixture
+        def items():
+            return []
+
+        @given("an item in the list")
+        def add_item(*, items, value="first"):
+            items.append(value)
+
+        @scenario("keywords.feature", "Share a list")
+        def test_list(*, items):
+            assert items == ["first"]
+        """
+    )
+
+    result = pytester.runpytest()
+    result.assert_outcomes(passed=1)
+
+
 def test_scenario_comments(pytester):
     """Test comments inside scenario."""
     pytester.makefile(

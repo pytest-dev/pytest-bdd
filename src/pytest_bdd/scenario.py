@@ -304,8 +304,8 @@ def _get_scenario_decorator(
             __tracebackhide__ = True
             scenario = templated_scenario.render(_pytest_bdd_example)
             _execute_scenario(feature, scenario, request)
-            fixture_values = [request.getfixturevalue(arg) for arg in func_args]
-            return fn(*fixture_values)
+            fixture_values = {arg: request.getfixturevalue(arg) for arg in func_args}
+            return fn(**fixture_values)
 
         if func_args:
             # We need to tell pytest that the original function requires its fixtures,
