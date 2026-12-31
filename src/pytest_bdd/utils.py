@@ -31,7 +31,9 @@ def get_required_args(func: Callable[..., object]) -> list[str]:
     """
     params = signature(func).parameters.values()
     return [
-        param.name for param in params if param.kind == param.POSITIONAL_OR_KEYWORD and param.default is param.empty
+        param.name
+        for param in params
+        if param.kind in (param.POSITIONAL_OR_KEYWORD, param.KEYWORD_ONLY) and param.default is param.empty
     ]
 
 
