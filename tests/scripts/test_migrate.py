@@ -6,7 +6,7 @@ import os
 import sys
 import textwrap
 
-from pytest_bdd.scripts import main
+from pytest_bdd.scripts import main, migrate_tests_in_file
 
 PATH = os.path.dirname(__file__)
 
@@ -46,3 +46,13 @@ def test_migrate(monkeypatch, capsys, pytester):
         pass
     '''
     )
+
+
+def test_migrate_non_ascii(pytester):
+    """The locale should not affect how a file is migrated."""
+    path = pytester.path / "test_foo.py"
+    path.write_text("test_foo = scenario('foo.feature', 'فتح الملف')\n", encoding="utf-8")
+
+    migrate_tests_in_file(str(path))
+
+    assert path.read_text(encoding="utf-8") == ("\n@scenario('foo.feature', 'فتح الملف')\ndef test_foo():\n    pass\n")

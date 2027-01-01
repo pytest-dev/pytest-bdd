@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import glob
+import io
 import os.path
 import re
+import sys
 
 from .generation import generate_code, parse_feature_files
 
@@ -22,7 +24,7 @@ def migrate_tests(args: argparse.Namespace) -> None:
 def migrate_tests_in_file(file_path: str) -> None:
     """Migrate all bdd-based tests in the given test file."""
     try:
-        with open(file_path, "r+") as fd:
+        with open(file_path, "r+", encoding="utf-8") as fd:
             content = fd.read()
             new_content = MIGRATE_REGEX.sub(r"\n@scenario(\2)\ndef \1():\n    pass\n", content)
             if new_content != content:
@@ -49,6 +51,10 @@ def print_generated_code(args: argparse.Namespace) -> None:
     """Print generated test code for the given filenames."""
     features, scenarios, steps = parse_feature_files(args.files)
     code = generate_code(features, scenarios, steps)
+    if isinstance(sys.stdout, io.TextIOWrapper) and not sys.stdout.isatty():
+        # The output is meant to be redirected to a Python file, which has to be UTF-8,
+        # but on Windows the default encoding of a redirected output depends on the locale.
+        sys.stdout.reconfigure(encoding="utf-8")
     print(code)
 
 

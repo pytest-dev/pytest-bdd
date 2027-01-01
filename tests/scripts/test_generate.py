@@ -214,3 +214,20 @@ def test_unicode_characters(pytester, monkeypatch):
             '''
     )
     assert str(result.stdout) == expected_output
+
+
+def test_redirected_output_is_utf8(pytester, monkeypatch):
+    """The generated file has to be valid Python, even if the locale does not use UTF-8."""
+    pytester.makefile(".feature", login="Feature: Café\n  Scenario: تسجيل الدخول\n    Given ℼ\n")
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
+
+    generated = pytester.path / "test_login.py"
+    with generated.open("wb") as stdout:
+        process = pytester.popen(["pytest-bdd", "generate", "login.feature"], stdout=stdout)
+        process.communicate()
+
+    assert process.returncode == 0
+    code = generated.read_text(encoding="utf-8")
+    compile(code, str(generated), "exec")
+    assert "Café" in code
+    assert "تسجيل الدخول" in code
