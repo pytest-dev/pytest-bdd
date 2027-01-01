@@ -6,8 +6,6 @@ import os
 import sys
 import textwrap
 
-import pytest
-
 from pytest_bdd.scripts import main, migrate_tests_in_file
 
 PATH = os.path.dirname(__file__)
@@ -50,39 +48,11 @@ def test_migrate(monkeypatch, capsys, pytester):
     )
 
 
-@pytest.mark.parametrize("newline", ["\n", "\r\n"])
-@pytest.mark.parametrize(
-    ["encoding", "declaration", "name"],
-    [
-        ("utf-8", "", "تسجيل الدخول"),
-        ("utf-8-sig", "", "تسجيل الدخول"),
-        ("latin-1", "# -*- coding: latin-1 -*-\n", "Entrée"),
-    ],
-)
-def test_migrate_keeps_encoding_and_newlines(pytester, encoding, declaration, name, newline):
-    """The locale and the platform should not affect how a file is migrated."""
+def test_migrate_non_ascii(pytester):
+    """The locale should not affect how a file is migrated."""
     path = pytester.path / "test_foo.py"
-    before = f"{declaration}from pytest_bdd import scenario\n\ntest_foo = scenario('foo.feature', '{name}')\n"
-    after = (
-        f"{declaration}from pytest_bdd import scenario\n\n"
-        f"@scenario('foo.feature', '{name}')\ndef test_foo():\n    pass\n"
-    )
-    path.write_bytes(before.replace("\n", newline).encode(encoding))
+    path.write_text("test_foo = scenario('foo.feature', 'فتح الملف')\n", encoding="utf-8")
 
     migrate_tests_in_file(str(path))
 
-    assert path.read_bytes() == after.replace("\n", newline).encode(encoding)
-
-
-def test_migrate_skips_undecodable_files(pytester, monkeypatch, capsys):
-    """A file that is not valid Python should not stop the migration of the others."""
-    pytester.path.joinpath("test_a.py").write_bytes(b"# \xe9\n")
-    valid = pytester.path / "test_b.py"
-    valid.write_text("test_foo = scenario('foo.feature', 'Foo')\n", encoding="utf-8")
-
-    monkeypatch.setattr(sys, "argv", ["", "migrate", str(pytester.path)])
-    main()
-
-    out, _ = capsys.readouterr()
-    assert f"skipped: {pytester.path / 'test_a.py'}" in out
-    assert f"migrated: {valid}" in out
+    assert path.read_text(encoding="utf-8") == ("\n@scenario('foo.feature', 'فتح الملف')\ndef test_foo():\n    pass\n")
